@@ -24,7 +24,11 @@ const paymentSchema = new mongoose.Schema(
     // CASH | UPI | BANK | LOAN | BLACK
     paymentType: {
       type: String,
+<<<<<<< HEAD
       enum: ["CASH", "RTGS", "UPI", "BANK", "LOAN", "BLACK"],
+=======
+      enum: ["CASH", "UPI", "BANK", "LOAN", "BLACK"],
+>>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
       required: true,
     },
 

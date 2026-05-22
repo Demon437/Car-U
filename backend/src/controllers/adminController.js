@@ -578,6 +578,10 @@ exports.addOfflineCar = async (req, res) => {
 
 
     // ================= VIDEOS =================
+<<<<<<< HEAD
+=======
+    // ================= VIDEOS =================
+>>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
     const videoFiles = req.files?.videos || [];
 
     console.log("VIDEO FILES 👉", videoFiles);

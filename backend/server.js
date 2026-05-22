@@ -36,7 +36,10 @@ const adminRoutes = require("./src/routes/adminRoutes");
 const carRoutes = require("./src/routes/carRoutes");
 const uploadRoutes = require("./src/routes/uploadRoutes");
 const expenseRoutes = require("./src/routes/expenseRoutes");
+<<<<<<< HEAD
 const reportRoutes = require("./src/routes/report.routes");
+=======
+>>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
 
 app.use("/api/sell", sellRoutes);
 app.use("/api/admin", adminRoutes);
@@ -44,7 +47,10 @@ app.use("/api/cars", carRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/users", userRoutes);
+<<<<<<< HEAD
 app.use("/api/reports", reportRoutes);
+=======
+>>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
 
 /* ================= SERVER ================= */
 const PORT = process.env.PORT || 5000;
