@@ -34,6 +34,10 @@ app.use("/api/cars", carRoutes);     // Public cars
 // Sell routes
 app.use("/api/sell", sellRoutes); // PUBLIC
 
+// White Dashboard routes
+const whiteRoutes = require("./routes/white.routes");
+app.use("/api/white", whiteRoutes);
+
 // Upload routes
 app.use("/api/upload", uploadRoutes);
 

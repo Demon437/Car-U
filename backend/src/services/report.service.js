@@ -1238,10 +1238,11 @@ const getExpenseReportData = async (role = null) => {
 
     const data = expenses.map((item) => {
         const amount = toNumber(item.amount);
-        const taxAmount = toNumber(item.taxAmount);
-        const gstAmount = toNumber(item.gstAmount);
-        const totalAmount =
-            amount + taxAmount + gstAmount;
+
+        const taxAmount = 0;
+        const gstAmount = 0;
+
+        const totalAmount = amount;
 
         const entryType =
             totalAmount < 0
@@ -1253,10 +1254,54 @@ const getExpenseReportData = async (role = null) => {
 
         runningBalance += totalAmount;
 
-        return {
+        // ===== BUILD BASE OBJECT =====
+        const baseExpense = {
             _id: item._id,
 
-            // PERSON DETAILS
+            // EXPENSE DETAILS
+            title: item.title || "",
+            description:
+                item.description || "",
+            category:
+                item.category || "OTHER",
+
+            amount,
+            totalAmount,
+
+            entryType,
+            isRefund,
+            runningBalance,
+
+            // PAYMENT DETAILS
+            payment: {
+                paymentMode: item.paymentMode || "CASH",
+            },
+
+            date: item.date,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt,
+        };
+
+        // ===== FOR ADMIN ROLE: INCLUDE PERSON NAME ONLY =====
+        if (role === "admin") {
+            return {
+                ...baseExpense,
+                taxAmount,
+                gstAmount,
+
+                person: item.person
+                    ? {
+                        name: item.person.name || "",
+                    }
+                    : null,
+            };
+        }
+
+        // ===== FOR EMPLOYEE ROLE: INCLUDE ALL DETAILS =====
+        return {
+            ...baseExpense,
+
+            // PERSON DETAILS (for employee role only)
             person: item.person
                 ? {
                     _id: item.person._id,
@@ -1271,45 +1316,14 @@ const getExpenseReportData = async (role = null) => {
                 }
                 : null,
 
-            // EXPENSE DETAILS
-            title: item.title || "",
-            description:
-                item.description || "",
-            category:
-                item.category || "OTHER",
+            // TAX DETAILS (for employee role only)
+            taxAmount,
+            gstAmount,
+
             subCategory:
                 item.subCategory || "",
 
-            amount,
-            taxAmount,
-            gstAmount,
-            totalAmount,
-
-            entryType,
-            isRefund,
-            runningBalance,
-
-            // PAYMENT DETAILS
-            payment: {
-                paymentMode:
-                    item.paymentMode || "CASH",
-                paymentStatus:
-                    item.paymentStatus || "PAID",
-                transactionId:
-                    item.transactionId || "",
-                referenceNumber:
-                    item.referenceNumber || "",
-                chequeNumber:
-                    item.chequeNumber || "",
-                bankName:
-                    item.bankName || "",
-                accountNumber:
-                    item.accountNumber || "",
-                paidBy:
-                    item.paidBy || "",
-            },
-
-            // VENDOR DETAILS
+            // VENDOR DETAILS (for employee role only)
             vendor: {
                 name:
                     item.vendorName || "",
@@ -1586,48 +1600,35 @@ const getExpenseReportData = async (role = null) => {
     // ==========================================
     // SUMMARY
     // ==========================================
-    const summary = {
-        totalExpenses:
-            data.length,
+const summary = {
+    totalExpenses: data.length,
 
-        expenseCount,
-        refundCount,
+    totalAmount: netExpenses,
+    grossExpenses: grossExpenses,
 
-        grossExpenses,
-        totalRefunds,
-        netExpenses,
+    averageExpense,
 
-        totalAmount:
-            netExpenses,
-        totalTaxAmount,
-        totalGSTAmount,
-        grandTotal:
-            netExpenses,
+    employeeCount: byPerson.length,
 
-        averageExpense,
-        averageMonthlyExpense,
+    categoryCount: byCategory.length,
 
-        refundPercentage,
+    topEmployee:
+        byPerson.length > 0
+            ? byPerson[0].name
+            : "N/A",
 
-        categoryCount,
-        personCount,
+    highestExpense:
+        topExpenses.length > 0
+            ? topExpenses[0].totalAmount
+            : 0,
 
-        dateRange,
+    averageMonthlyExpense,
 
-        highestExpense:
-            topExpenses[0] || null,
-        highestRefund:
-            topRefunds[0] || null,
-
-        byPaymentMode,
-        byCategory,
-        byMonth,
-        byPerson,
-        byRole,
-
-        topExpenses,
-        topRefunds,
-    };
+    byCategory,
+    byMonth,
+    byPerson,
+    byPaymentMode,
+};
 
     // ==========================================
     // RETURN
@@ -1659,6 +1660,8 @@ const getInventoryReportData = async () => {
             car.purchasePrice ||
             car.sellerPrice
         );
+
+
 
         const sellingPrice = toNumber(
             car.sellingPrice ||
@@ -1716,205 +1719,68 @@ const getInventoryReportData = async () => {
         // --------------------------------------
         // RESPONSE
         // --------------------------------------
-        return {
-            _id: car._id,
+      return {
+    _id: car._id,
 
-            // Vehicle details
-            carDetails: {
-                brand:
-                    carDetails.brand || "",
-                model:
-                    carDetails.model || "",
-                variant:
-                    carDetails.variant || "",
-                registrationNumber:
-                    carDetails.registrationNumber ||
-                    "",
-                fuelType:
-                    carDetails.fuelType || "",
-                transmission:
-                    carDetails.transmission ||
-                    "",
-                modelYear:
-                    carDetails.year ||
-                    carDetails.modelYear ||
-                    null,
-                kmsDriven: toNumber(
-                    carDetails.kmDriven ||
-                    carDetails.kmsDriven
-                ),
-                ownership:
-                    carDetails.ownership ||
-                    car.ownership ||
-                    "",
-                color:
-                    carDetails.color || "",
-                condition:
-                    carDetails.condition ||
-                    "",
-                status:
-                    car.status ||
-                    carDetails.status ||
-                    "",
-                source:
-                    car.source || "",
-            },
+    brand: carDetails.brand || "",
+    model: carDetails.model || "",
+    variant: carDetails.variant || "",
 
-            // Seller information
-            seller: {
-                type:
-                    seller.type || "",
-                name:
-                    seller.name || "",
-                phone:
-                    seller.phone || "",
-                altPhone:
-                    seller.altPhone || "",
-                email:
-                    seller.email || "",
-                city:
-                    seller.city || "",
-                area:
-                    seller.area || "",
-            },
+    registrationNumber:
+        carDetails.registrationNumber || "",
 
-            // Buyer information (if sold)
-            buyer: {
-                name:
-                    buyer.name || "",
-                phone:
-                    buyer.phone || "",
-                email:
-                    buyer.email || "",
-                city:
-                    buyer.city || "",
-            },
+    fuelType:
+        carDetails.fuelType || "",
 
-            // Financials
-            financials: {
-                expectedPrice: toNumber(
-                    car.expectedPrice
-                ),
-                purchasePrice,
-                sellingPrice,
-                potentialProfit,
-                roiPercentage:
-                    purchasePrice > 0
-                        ? Number(
-                            (
-                                (potentialProfit /
-                                    purchasePrice) *
-                                100
-                            ).toFixed(2)
-                        )
-                        : 0,
-            },
+    transmission:
+        carDetails.transmission || "",
 
-            // Settlement
-            sellerSettlement: {
-                totalPurchaseAmount: toNumber(
-                    settlement.totalPurchaseAmount
-                ),
-                totalPaidAmount: toNumber(
-                    settlement.totalPaidAmount
-                ),
-                dueAmount: toNumber(
-                    settlement.dueAmount
-                ),
-            },
+    modelYear:
+        carDetails.year ||
+        carDetails.modelYear ||
+        "",
 
-            // Inventory metrics
-            inventoryAgeDays,
-            ageCategory:
-                inventoryAgeDays <= 30
-                    ? "0-30 Days"
-                    : inventoryAgeDays <= 60
-                        ? "31-60 Days"
-                        : inventoryAgeDays <= 90
-                            ? "61-90 Days"
-                            : "90+ Days",
+    kmsDriven:
+        carDetails.kmDriven ||
+        carDetails.kmsDriven ||
+        0,
 
-            // Media & documents
-            images:
-                carDetails.images || [],
-            coverImage:
-                carDetails.coverImage || "",
-            videos:
-                carDetails.videos || [],
-            documents,
+    ownership:
+        carDetails.ownership ||
+        car.ownership ||
+        "",
 
-            // Metadata
-            source:
-                car.source || "",
-            status:
-                car.status || "",
-            createdAt:
-                car.createdAt,
-            updatedAt:
-                car.updatedAt,
-        };
+    color:
+        carDetails.color || "",
+
+    condition:
+        carDetails.condition || "",
+
+    status:
+        car.status || "",
+
+    source:
+        car.source || "",
+
+    sellerName:
+        seller.name || "",
+
+    sellerPhone:
+        seller.phone || "",
+
+    city:
+        seller.city || "",
+
+    createdAt:
+        car.createdAt,
+};
     });
 
     // ==========================================
     // SUMMARY CALCULATIONS
     // ==========================================
-    const totalInvestment = data.reduce(
-        (sum, item) =>
-            sum +
-            toNumber(
-                item.financials.purchasePrice
-            ),
-        0
-    );
-
-    const totalExpectedRevenue =
-        data.reduce(
-            (sum, item) =>
-                sum +
-                toNumber(
-                    item.financials
-                        .sellingPrice
-                ),
-            0
-        );
-
-    const totalPotentialProfit =
-        data.reduce(
-            (sum, item) =>
-                sum +
-                toNumber(
-                    item.financials
-                        .potentialProfit
-                ),
-            0
-        );
-
-    const averageCarValue =
-        data.length > 0
-            ? Number(
-                (
-                    totalExpectedRevenue /
-                    data.length
-                ).toFixed(2)
-            )
-            : 0;
-
-    const averageInventoryAge =
-        data.length > 0
-            ? Number(
-                (
-                    data.reduce(
-                        (sum, item) =>
-                            sum +
-                            toNumber(
-                                item.inventoryAgeDays
-                            ),
-                        0
-                    ) / data.length
-                ).toFixed(2)
-            )
-            : 0;
-
+ 
+ 
     // ==========================================
     // STATUS BREAKDOWN
     // ==========================================
@@ -1936,137 +1802,64 @@ const getInventoryReportData = async () => {
     // ==========================================
     // BRAND BREAKDOWN
     // ==========================================
-    const byBrand = Object.entries(
-        data.reduce((acc, item) => {
-            const key =
-                item.carDetails.brand ||
-                "UNKNOWN";
+  const byBrand = Object.entries(
+    data.reduce((acc, item) => {
+        const key =
+            item.brand || "UNKNOWN";
 
-            acc[key] =
-                (acc[key] || 0) + 1;
+        acc[key] =
+            (acc[key] || 0) + 1;
 
-            return acc;
-        }, {})
-    )
-        .map(([brand, count]) => ({
-            brand,
-            count,
-        }))
-        .sort(
-            (a, b) =>
-                b.count - a.count
-        );
-
-    // ==========================================
-    // AGE BREAKDOWN
-    // ==========================================
-    const byAgeCategory =
-        Object.entries(
-            data.reduce((acc, item) => {
-                const key =
-                    item.ageCategory;
-
-                acc[key] =
-                    (acc[key] || 0) + 1;
-
-                return acc;
-            }, {})
-        ).map(
-            ([ageCategory, count]) => ({
-                ageCategory,
-                count,
-            })
-        );
+        return acc;
+    }, {})
+)
+.map(([brand, count]) => ({
+    brand,
+    count,
+}))
+.sort((a, b) => b.count - a.count);
+ 
 
     // ==========================================
     // TOP PROFIT CARS
     // ==========================================
-    const topPotentialProfitCars =
-        [...data]
-            .sort(
-                (a, b) =>
-                    b.financials
-                        .potentialProfit -
-                    a.financials
-                        .potentialProfit
-            )
-            .slice(0, 10);
+   
 
-    // ==========================================
-    // LOWEST ROI CARS
-    // ==========================================
-    const lowestROICars =
-        [...data]
-            .sort(
-                (a, b) =>
-                    a.financials
-                        .roiPercentage -
-                    b.financials
-                        .roiPercentage
-            )
-            .slice(0, 10);
+    const soldCarIds = await Sale.distinct("carId");
+
+const inStockCount = data.filter(
+    (car) =>
+        !soldCarIds.some(
+            (id) => id.toString() === car._id.toString()
+        )
+).length;
+
+const soldCount = data.filter(
+    (car) =>
+        soldCarIds.some(
+            (id) => id.toString() === car._id.toString()
+        )
+).length;
 
     // ==========================================
     // SUMMARY
     // ==========================================
-    const summary = {
-        totalCars: data.length,
+const summary = {
+    totalCars: data.length,
 
-        totalInvestment,
-        totalExpectedRevenue,
-        totalPotentialProfit,
+    inStockCount,
 
-        averageCarValue,
-        averageInventoryAge,
+    soldCount,
 
-        overallROI:
-            totalInvestment > 0
-                ? Number(
-                    (
-                        (totalPotentialProfit /
-                            totalInvestment) *
-                        100
-                    ).toFixed(2)
-                )
-                : 0,
+    reservedCount: data.filter(
+        (item) =>
+            String(item.status || "").toUpperCase() ===
+            "RESERVED"
+    ).length,
 
-        inStockCount: data.filter(
-            (item) =>
-                item.status ===
-                "IN_STOCK"
-        ).length,
-
-        soldCount: data.filter(
-            (item) =>
-                item.status ===
-                "SOLD"
-        ).length,
-
-        reservedCount:
-            data.filter(
-                (item) =>
-                    item.status ===
-                    "RESERVED"
-            ).length,
-
-        byStatus,
-        byBrand,
-        byAgeCategory,
-
-        topPotentialProfitCars,
-        lowestROICars,
-
-        highestProfitCar:
-            topPotentialProfitCars[0] ||
-            null,
-
-        slowMovingCars:
-            data.filter(
-                (item) =>
-                    item.inventoryAgeDays >
-                    90
-            ),
-    };
+    byBrand,
+    byStatus,
+};
 
     // ==========================================
     // RETURN
@@ -2082,56 +1875,69 @@ const getInventoryReportData = async () => {
 ========================================================= */
 const getSellRequestsReportData = async () => {
     const requests = await SellRequest.find()
-        .populate("contact", "name phone email")
-        .populate(
-            "carDetails",
-            "brand model variant registrationNumber"
-        )
         .sort({ createdAt: -1 });
 
     const data = requests.map((item) => ({
         _id: item._id,
 
-        contact: item.contact
-            ? {
-                name: item.contact.name,
-                phone: item.contact.phone,
-                email: item.contact.email,
-            }
-            : null,
+        seller: {
+            name: item.seller?.name,
+            phone: item.seller?.phone,
+            email: item.seller?.email,
+            city: item.seller?.city,
+        },
 
-        carDetails: item.carDetails
-            ? {
-                brand: item.carDetails.brand,
-                model: item.carDetails.model,
-                variant: item.carDetails.variant,
-                registrationNumber:
-                    item.carDetails.registrationNumber,
-            }
-            : null,
+        car: {
+            brand: item.car?.brand,
+            model: item.car?.model,
+            variant: item.car?.variant,
+            registrationNumber:
+                item.car?.registrationNumber,
+            fuelType: item.car?.fuelType,
+            transmission: item.car?.transmission,
+            year: item.car?.year,
+            kmDriven: item.car?.kmDriven,
+        },
 
-        expectedPrice: toNumber(item.expectedPrice),
-        adminSellingPrice: toNumber(item.adminSellingPrice),
+        expectedPrice: Number(item.sellerPrice || 0),
+
+        adminSellingPrice: Number(
+            item.adminSellingPrice || 0
+        ),
+
+        estimatedProfit:
+            Number(item.adminSellingPrice || 0) -
+            Number(item.sellerPrice || 0),
+
+        source: item.source,
         status: item.status,
+
         createdAt: item.createdAt,
+        updatedAt: item.updatedAt,
     }));
 
     const summary = {
         totalRequests: data.length,
+
         approvedRequests: data.filter(
             (item) => item.status === "APPROVED"
         ).length,
+
         pendingRequests: data.filter(
             (item) => item.status === "PENDING"
         ).length,
+
         rejectedRequests: data.filter(
             (item) => item.status === "REJECTED"
+        ).length,
+
+        soldRequests: data.filter(
+            (item) => item.status === "SOLD"
         ).length,
     };
 
     return { summary, data };
 };
-
 /* =========================================================
    DASHBOARD SUMMARY
 ========================================================= */

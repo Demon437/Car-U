@@ -36,10 +36,8 @@ const adminRoutes = require("./src/routes/adminRoutes");
 const carRoutes = require("./src/routes/carRoutes");
 const uploadRoutes = require("./src/routes/uploadRoutes");
 const expenseRoutes = require("./src/routes/expenseRoutes");
-<<<<<<< HEAD
 const reportRoutes = require("./src/routes/report.routes");
-=======
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
+const whiteRoutes = require("./src/routes/white.routes");
 
 app.use("/api/sell", sellRoutes);
 app.use("/api/admin", adminRoutes);
@@ -47,13 +45,11 @@ app.use("/api/cars", carRoutes);
 app.use("/api/upload", uploadRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/users", userRoutes);
-<<<<<<< HEAD
-app.use("/api/reports", reportRoutes);
-=======
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
+app.use("/api/white", whiteRoutes);
 
-/* ================= SERVER ================= */
+app.use("/api/reports", reportRoutes);
 const PORT = process.env.PORT || 5000;
+
 
 const server = app.listen(PORT, () => {
   console.log(`✅ Server running on port ${PORT}`);

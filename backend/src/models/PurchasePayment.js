@@ -37,17 +37,10 @@ const purchasePaymentSchema =
 
             // Optional Invoice Number
             invoiceNumber: {
-<<<<<<< HEAD
                 type: String,
                 unique: true,
                 sparse: true,
             },
-=======
-    type: String,
-    unique: true,
-    sparse: true,
-},
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
 
             // Created By Admin
             createdBy: {

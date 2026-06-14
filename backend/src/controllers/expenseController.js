@@ -54,11 +54,7 @@ exports.getExpenses = async (req, res) => {
     const filter = person ? { person } : {};
 
     const expenses = await Expense.find(filter)
-<<<<<<< HEAD
       .populate("person", "name role")
-=======
-      .populate("person", "name")
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
       .sort({ date: -1 });
 
     res.status(200).json({

@@ -447,7 +447,7 @@ const normalizeFeatures = (features = {}) => {
 // ===============================
 exports.addOfflineCar = async (req, res) => {
   try {
-
+    console.log("🚀 BACKEND CONTROLLER HIT");
 
     const { seller, car, rcDetails, sellerPrice, adminSellingPrice, sellerSettlement } = req.body;
 
@@ -497,25 +497,57 @@ exports.addOfflineCar = async (req, res) => {
     // ================= SELLER DOCUMENTS =================
     let sellerDocuments = [];
 
-    console.log("📄 BODY:", req.body);
-    console.log("📁 FILES:", req.files);
+    let sellerDocLabels = [];
 
-    // ✅ GET LABELS
-    const sellerDocLabels =
-      req.body.sellerDocuments || [];
+    if (req.body.sellerDocuments) {
+      try {
+        sellerDocLabels =
+          typeof req.body.sellerDocuments === "string"
+            ? JSON.parse(req.body.sellerDocuments)
+            : req.body.sellerDocuments;
+      } catch (err) {
+        console.log(
+          "❌ Invalid sellerDocuments JSON",
+          err
+        );
+      }
+    }
 
-    // ✅ GET FILES
+
+
     const sellerDocFiles =
       req.files?.sellerDocuments || [];
 
-    sellerDocuments = sellerDocFiles.map(
-      (file, index) => ({
-        label:
-          sellerDocLabels?.[index]?.label ||
-          `Document ${index + 1}`,
+    console.log(
+      "SELLER DOC FILE =>",
+      JSON.stringify(
+        sellerDocFiles,
+        null,
+        2
+      )
+    );
 
-        fileUrls: [file.path],
-      })
+    sellerDocuments = sellerDocFiles.map(
+      (file, index) => {
+        console.log(
+          "FILE PATH =>",
+          file.path
+        );
+
+        console.log(
+          "FILE URL =>",
+          file.secure_url
+        );
+
+        return {
+          label:
+            sellerDocLabels?.[index]?.label ||
+            `Document ${index + 1}`,
+          fileUrls: [
+            file.secure_url || file.path
+          ],
+        };
+      }
     );
 
     console.log(
@@ -524,19 +556,57 @@ exports.addOfflineCar = async (req, res) => {
     );
 
 
+
+    for (const doc of sellerDocuments) {
+      const label =
+        typeof doc.label === "string"
+          ? doc.label.trim()
+          : "";
+
+      if (!label) continue;
+
+      await SellerDocumentMaster.updateOne(
+        { label },
+        {
+          $setOnInsert: {
+            label,
+          },
+        },
+        { upsert: true }
+      );
+    }
+
+
+    console.log("SELLER DOC LABELS =>", sellerDocLabels);
+    console.log("SELLER DOCUMENTS =>", sellerDocuments);
+
+    console.log(
+      "SELLER DOC FILE =>",
+      JSON.stringify(
+        sellerDocFiles,
+        null,
+        2
+      )
+    );
+
     // ================= SELLER SETTLEMENT =================
     let parsedSellerSettlement = {};
 
     if (req.body.sellerSettlement) {
       try {
         parsedSellerSettlement = JSON.parse(
-          req.body.sellerSettlement,
-          console.log("🔥 Parsed sellerSettlement:", parsedSellerSettlement)
-
+          req.body.sellerSettlement
         );
 
+        console.log(
+          "🔥 Parsed sellerSettlement:",
+          parsedSellerSettlement
+        );
       } catch (err) {
-        console.log("❌ Invalid sellerSettlement JSON");
+        console.log(
+          "❌ Invalid sellerSettlement JSON",
+          err
+        );
       }
     }
 
@@ -578,10 +648,6 @@ exports.addOfflineCar = async (req, res) => {
 
 
     // ================= VIDEOS =================
-<<<<<<< HEAD
-=======
-    // ================= VIDEOS =================
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
     const videoFiles = req.files?.videos || [];
 
     console.log("VIDEO FILES 👉", videoFiles);
@@ -1086,8 +1152,8 @@ exports.markCarAsSold = async (req, res) => {
           remainingAmount === 0
             ? "PAID"
             : totalPaidNow > 0
-            ? "PARTIAL"
-            : "PENDING",
+              ? "PARTIAL"
+              : "PENDING",
       },
     });
 
@@ -1270,6 +1336,7 @@ exports.addPaymentToSale = async (req, res) => {
   try {
     const { saleId } = req.params;
     const { amount, paymentType, paymentMode, note } = req.body;
+    console.log("PAYMENT DATE RECEIVED =>", req.body.paymentDate);
 
     /* ================= VALIDATION ================= */
     const amountNum = Number(amount);
@@ -1334,8 +1401,8 @@ exports.addPaymentToSale = async (req, res) => {
       remainingAfterPayment,
 
       invoiceNumber: generateInvoiceNumber(),
-      invoiceDate: new Date(),
-      paymentDate: new Date(),
+      invoiceDate: req.body.invoiceDate ? new Date(req.body.invoiceDate) : new Date(),
+      paymentDate: req.body.paymentDate ? new Date(req.body.paymentDate) : new Date(),
     });
 
     /* ================= UPDATE SALE ================= */
@@ -1366,7 +1433,50 @@ exports.addPaymentToSale = async (req, res) => {
   }
 };
 
+exports.updatePaymentDate = async (req, res) => {
+  try {
+    const { paymentId } = req.params;
 
+    const {
+      paymentDate,
+      invoiceDate,
+    } = req.body;
+
+    const payment = await Payment.findById(paymentId);
+
+    if (!payment) {
+      return res.status(404).json({
+        message: "Payment not found",
+      });
+    }
+
+    payment.paymentDate = paymentDate
+      ? new Date(paymentDate)
+      : payment.paymentDate;
+
+    payment.invoiceDate = invoiceDate
+      ? new Date(invoiceDate)
+      : payment.invoiceDate;
+
+    await payment.save();
+
+    return res.status(200).json({
+      message: "Payment date updated successfully",
+      payment,
+    });
+
+  } catch (error) {
+
+    console.error(
+      "❌ updatePaymentDate error:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
 
 // ===============================
 // GET /api/admin/sales/:saleId
@@ -1682,8 +1792,8 @@ exports.getPurchaseFinalInvoice = async (req, res) => {
       return res.status(404).json({ message: "Purchase not found" });
     }
 
-    const payments = await PurchasePayment.find({ 
-      purchaseId: id 
+    const payments = await PurchasePayment.find({
+      purchaseId: id
     }).sort({ paymentDate: 1 });
 
     const year = new Date().getFullYear();
@@ -2346,6 +2456,52 @@ exports.deleteSellerDocument =
 
 
 
+exports.updatePurchasePaymentDate = async (
+  req,
+  res
+) => {
+  try {
+
+    const { paymentId } = req.params;
+
+    const { paymentDate } = req.body;
+
+    const payment =
+      await PurchasePayment.findById(
+        paymentId
+      );
+
+    if (!payment) {
+      return res.status(404).json({
+        message: "Payment not found",
+      });
+    }
+
+    payment.paymentDate =
+      new Date(paymentDate);
+
+    await payment.save();
+
+    return res.status(200).json({
+      message:
+        "Payment date updated successfully",
+      payment,
+    });
+
+  } catch (error) {
+
+    console.error(
+      "❌ updatePurchasePaymentDate error:",
+      error
+    );
+
+    return res.status(500).json({
+      message: "Server error",
+    });
+  }
+};
+
+
 // ================= ADD PURCHASE PAYMENT =================
 exports.addPurchasePayment = async (req, res) => {
   try {
@@ -2355,6 +2511,7 @@ exports.addPurchasePayment = async (req, res) => {
       amount,
       paymentType,
       note,
+      paymentDate,
     } = req.body;
 
     const SellRequest = require("../models/SellRequest");
@@ -2388,12 +2545,12 @@ exports.addPurchasePayment = async (req, res) => {
       purchase.purchasePayments = [];
     }
 
-    // ADD PAYMENT
+    // ADD PAYMENT (with optional paymentDate)
     purchase.purchasePayments.push({
       amount: paymentAmount,
       paymentType,
       note,
-      paymentDate: new Date(),
+      paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
     });
 
     // OLD PAID
@@ -2435,7 +2592,7 @@ exports.addPurchasePayment = async (req, res) => {
       purchaseId: purchaseId,
       amount: paymentAmount,
       paymentType: paymentType,
-      paymentDate: new Date(),
+      paymentDate: paymentDate ? new Date(paymentDate) : new Date(),
       note: note || "",
       createdBy: "ADMIN",
     });
@@ -2485,9 +2642,11 @@ exports.getPurchasePayments = async (
       });
     }
 
-    res.status(200).json(
-      purchase.purchasePayments || []
-    );
+    const payments = await PurchasePayment.find({
+      purchaseId,
+    }).sort({ createdAt: 1 });
+
+    res.status(200).json(payments);
   } catch (err) {
     console.error(
       "❌ getPurchasePayments error:",
@@ -2617,10 +2776,12 @@ exports.updateBuyerDocuments = async (req, res) => {
     }
 
     if (buyerKyc) {
+      // Preserve existing fields and merge new ones
       car.buyerKyc = { ...car.buyerKyc, ...buyerKyc };
     }
 
     if (buyerRto) {
+      // Preserve existing fields and merge new ones
       car.buyerRto = { ...car.buyerRto, ...buyerRto };
     }
 
@@ -2633,7 +2794,52 @@ exports.updateBuyerDocuments = async (req, res) => {
   }
 };
 
+// DELETE BUYER DOCUMENT
+exports.deleteBuyerDocument = async (req, res) => {
+  try {
+    const { carId } = req.params;
+    const { fieldType, fieldName, fileIndex, password } = req.body;
 
+    // Password validation
+    if (password !== process.env.ADMIN_DELETE_PASSWORD) {
+      return res.status(401).json({ message: "Invalid admin password" });
+    }
+
+    const car = await Car.findById(carId);
+    if (!car) {
+      return res.status(404).json({ message: "Car not found" });
+    }
+
+    // fieldType can be 'kyc' or 'rto'
+    if (fieldType === "kyc" && car.buyerKyc) {
+      const field = car.buyerKyc[fieldName];
+      if (Array.isArray(field)) {
+        field.splice(fileIndex, 1);
+        // Remove field if empty
+        if (field.length === 0) {
+          delete car.buyerKyc[fieldName];
+        }
+      }
+    } else if (fieldType === "rto" && car.buyerRto) {
+      const field = car.buyerRto[fieldName];
+      if (Array.isArray(field)) {
+        field.splice(fileIndex, 1);
+        // Remove field if empty
+        if (field.length === 0) {
+          delete car.buyerRto[fieldName];
+        }
+      }
+    }
+car.markModified("buyerKyc");
+car.markModified("buyerRto");
+    await car.save();
+
+    res.json({ message: "Buyer document deleted successfully" });
+  } catch (err) {
+    console.error("deleteBuyerDocument error", err);
+    res.status(500).json({ message: "Failed to delete buyer document" });
+  }
+};
 
 
 

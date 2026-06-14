@@ -109,7 +109,6 @@ const PurchasePaymentSchema = new mongoose.Schema(
     amount: { type: Number, required: true },
     paymentType: {
       type: String,
-<<<<<<< HEAD
       enum: [
         "CASH",
         "UPI",
@@ -119,9 +118,6 @@ const PurchasePaymentSchema = new mongoose.Schema(
         "NEFT",
         "IMPS"
       ],
-=======
-      enum: ["CASH", "UPI", "BANK", "CHEQUE"],
->>>>>>> b79ea6e429a3d924398caa3d60115f1fe1ca22b2
       default: "CASH",
     },
     note: { type: String, default: "" },

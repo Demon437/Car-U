@@ -28,6 +28,7 @@
     "multer": "^2.0.2",
     "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^8.0.7",
+    "pdf-lib": "^1.17.1",
     "pdfkit": "^0.17.2",
     "react-360-view": "^0.1.3"
   },

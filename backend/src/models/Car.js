@@ -141,17 +141,21 @@ const CarSchema = new mongoose.Schema(
 
         /* ================= BUYER DOCUMENTS ================= */
         buyerKyc: {
-            aadhaar: [String],
-            pan: [String],
-            photo: [String],
+            type: mongoose.Schema.Types.Mixed,
+            default: () => ({}),
         },
 
         buyerRto: {
-            form29: [String],
-            form30: [String],
-            form28: [String],
-            form35: [String],
+            type: mongoose.Schema.Types.Mixed,
+            default: () => ({}),
         },
+
+        buyerDocuments: [
+    {
+        label: String,
+        fileUrls: [String],
+    },
+],
 
         /* ================= SALE FINANCIALS ================= */
         sale: {

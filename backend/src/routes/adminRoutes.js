@@ -68,6 +68,13 @@ router.put(
   adminController.updateSettlement
 );
 
+router.patch(
+  "/payments/:paymentId",
+  auth,
+  adminController.updatePaymentDate
+);
+
+
 // Purchase Car Payments
 router.post(
   "/purchase-payments/:purchaseId",
@@ -80,6 +87,14 @@ router.get(
   adminController.getPurchasePayments
 );
 
+
+router.patch(
+  "/purchase-payments/:paymentId",
+  auth,
+  adminController.updatePurchasePaymentDate
+);
+
+
 // Get Purchase Payment Invoice
 router.get(
   "/purchase-payments/:purchaseId/:paymentIndex",
@@ -90,17 +105,29 @@ router.get(
 // ================= OFFLINE SELLER =================
 router.post(
   "/offline-car",
+
   auth,
+
   upload.fields([
     { name: "rcImage", maxCount: 1 },
-
     { name: "images", maxCount: 10 },
-
     { name: "videos", maxCount: 3 },
-
-    // ✅ SELLER DOCUMENTS
     { name: "sellerDocuments", maxCount: 20 },
   ]),
+
+  (err, req, res, next) => {
+    console.error(
+      "❌ MULTER ERROR:",
+      err
+    );
+
+    return res.status(500).json({
+      message:
+        err?.message ||
+        "Upload failed",
+    });
+  },
+
   adminController.addOfflineCar
 );
 
@@ -228,11 +255,17 @@ router.get("/document-options", adminController.getDocumentOptions);
 router.get("/seller-documents", adminController.getSellerDocuments);
 router.get("/buyer-documents", adminController.getBuyerDocuments);
 
-// Delete documents
+// DELETE DOCUMENTS
 router.delete(
   "/seller-documents/:sellRequestId",
   auth,
   adminController.deleteSellerDocument
+);
+
+router.delete(
+  "/buyer-documents/:carId",
+  auth,
+  adminController.deleteBuyerDocument
 );
 
 // UPDATE DOCUMENTS

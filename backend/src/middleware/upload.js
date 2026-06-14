@@ -14,52 +14,35 @@ const storage = new CloudinaryStorage({
   cloudinary,
 
   params: async (req, file) => {
-
-    // =======================================
-    // DETECT FILE TYPE
-    // =======================================
     let resourceType = "image";
 
-    // ✅ VIDEO FILES
+    // VIDEO
     if (
-      file.mimetype.startsWith(
-        "video/"
-      )
+      file.mimetype.startsWith("video/")
     ) {
-
       resourceType = "video";
     }
 
-    // ✅ PDF FILES
+    // PDF
     else if (
       file.mimetype ===
       "application/pdf"
     ) {
-
-      // IMPORTANT:
-      // PDFs should be RAW
       resourceType = "raw";
     }
 
     return {
       folder: "car-dealership",
 
-      // ✅ IMPORTANT
       resource_type: resourceType,
 
-      // ✅ MAKE FILE PUBLIC
       type: "upload",
       access_mode: "public",
 
-      // ✅ KEEP ORIGINAL EXTENSION
-      // Example:
-      // invoice.pdf
-      // rc-book.pdf
-      // video.mp4
-      public_id: `${Date.now()}-${
-        file.originalname
-          .replace(/\s+/g, "-")
-      }`,
+      public_id: `${Date.now()}-${file.originalname.replace(
+        /\s+/g,
+        "-"
+      )}`,
     };
   },
 });
@@ -71,23 +54,24 @@ const upload = multer({
   storage,
 
   limits: {
+    // 20MB
+    fileSize: 20 * 1024 * 1024,
 
-    // ✅ 20MB LIMIT
-    fileSize:
-      20 * 1024 * 1024,
-
-    // ✅ MAX FILES
+    // max files
     files: 20,
   },
 
-  // =======================================
-  // FILE FILTER
-  // =======================================
   fileFilter: (
     req,
     file,
     cb
   ) => {
+    console.log(
+      "📤 UPLOAD FILE =>",
+      file.originalname,
+      "|",
+      file.mimetype
+    );
 
     const isImage =
       file.mimetype.startsWith(
@@ -103,24 +87,25 @@ const upload = multer({
       file.mimetype ===
       "application/pdf";
 
-    // ✅ ALLOW IMAGE / VIDEO / PDF
     if (
       isImage ||
       isVideo ||
       isPdf
     ) {
-
-      cb(null, true);
-
-    } else {
-
-      cb(
-        new Error(
-          "Only image, video and PDF files are allowed"
-        ),
-        false
-      );
+      return cb(null, true);
     }
+
+    console.log(
+      "❌ BLOCKED FILE TYPE =>",
+      file.mimetype
+    );
+
+    return cb(
+      new Error(
+        `Unsupported file type: ${file.mimetype}`
+      ),
+      false
+    );
   },
 });
 
